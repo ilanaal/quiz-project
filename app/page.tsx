@@ -168,7 +168,7 @@ export default function Home() {
             marginBottom: "0.5rem",
           }}
         >
-          You&apos;re a {result.personality}!
+          You&apos;re {result.personality === "Indulgent Treat" ? "an" : "a"} {result.personality}!
         </h2>
         <p
           style={{
