@@ -1,65 +1,222 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { questions, coffeeResults, PersonalityType } from "./quizData";
+
+type Screen = "welcome" | "quiz" | "result";
 
 export default function Home() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+  const [screen, setScreen] = useState<Screen>("welcome");
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [scores, setScores] = useState<Record<PersonalityType, number>>({
+    "Bold Adventurer": 0,
+    "Sweet Enthusiast": 0,
+    "Social Butterfly": 0,
+    "Indulgent Treat": 0,
+  });
+
+  function handleStart() {
+    setScreen("quiz");
+    setCurrentQuestion(0);
+    setScores({
+      "Bold Adventurer": 0,
+      "Sweet Enthusiast": 0,
+      "Social Butterfly": 0,
+      "Indulgent Treat": 0,
+    });
+  }
+
+  function handleAnswer(personality: PersonalityType) {
+    const newScores = { ...scores, [personality]: scores[personality] + 1 };
+    setScores(newScores);
+
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      setScreen("result");
+    }
+  }
+
+  function getResult() {
+    // Find highest score; tie-breaker: first personality to reach it
+    const personalityOrder: PersonalityType[] = [
+      "Bold Adventurer",
+      "Sweet Enthusiast",
+      "Social Butterfly",
+      "Indulgent Treat",
+    ];
+    let maxScore = 0;
+    let winner: PersonalityType = "Bold Adventurer";
+
+    for (const p of personalityOrder) {
+      if (scores[p] > maxScore) {
+        maxScore = scores[p];
+        winner = p;
+      }
+    }
+
+    return coffeeResults.find((r) => r.personality === winner)!;
+  }
+
+  // Welcome Screen
+  if (screen === "welcome") {
+    return (
+      <div className="quiz-container">
+        <div className="quiz-card fade-in" style={{ textAlign: "center" }}>
+          <p style={{ fontSize: "2.5rem", marginBottom: "0.5rem" }}>&#9749;</p>
+          <h1
+            style={{
+              fontSize: "2rem",
+              fontWeight: 700,
+              marginBottom: "0.75rem",
+              color: "#4A3728",
+            }}
+          >
+            What&apos;s Your Coffee Personality?
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p
+            style={{
+              fontSize: "1.1rem",
+              color: "#5D4E37",
+              marginBottom: "2rem",
+              lineHeight: 1.6,
+            }}
+          >
+            Answer 6 fun questions and we&apos;ll match you with your perfect
+            coffee drink.
+          </p>
+          <button className="primary-btn" onClick={handleStart}>
+            Start Quiz
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Quiz Screen
+  if (screen === "quiz") {
+    const q = questions[currentQuestion];
+    const progress = ((currentQuestion + 1) / questions.length) * 100;
+
+    return (
+      <div className="quiz-container">
+        <div className="quiz-card fade-in" key={currentQuestion}>
+          {/* Progress */}
+          <div style={{ marginBottom: "0.5rem", display: "flex", justifyContent: "space-between", fontSize: "0.875rem", color: "#5D4E37" }}>
+            <span>Question {currentQuestion + 1} of {questions.length}</span>
+          </div>
+          <div className="progress-bar-track">
+            <div
+              className="progress-bar-fill"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          {/* Question */}
+          <h2
+            style={{
+              fontSize: "1.35rem",
+              fontWeight: 600,
+              marginBottom: "1.5rem",
+              color: "#4A3728",
+              lineHeight: 1.4,
+            }}
+          >
+            {q.question}
+          </h2>
+
+          {/* Answers */}
+          <div>
+            {q.answers.map((answer, i) => (
+              <button
+                key={i}
+                className="answer-btn"
+                onClick={() => handleAnswer(answer.personality)}
+              >
+                {answer.text}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Result Screen
+  const result = getResult();
+  return (
+    <div className="quiz-container">
+      <div className="quiz-card fade-in" style={{ textAlign: "center" }}>
+        <p style={{ fontSize: "2.5rem", marginBottom: "0.5rem" }}>&#9749;</p>
+        <p
+          style={{
+            fontSize: "0.9rem",
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
+            color: "#B8860B",
+            fontWeight: 600,
+            marginBottom: "0.5rem",
+          }}
+        >
+          Your Result
+        </p>
+        <h2
+          style={{
+            fontSize: "1.75rem",
+            fontWeight: 700,
+            color: "#4A3728",
+            marginBottom: "0.5rem",
+          }}
+        >
+          You&apos;re a {result.personality}!
+        </h2>
+        <p
+          style={{
+            fontSize: "1.1rem",
+            color: "#5D4E37",
+            marginBottom: "1.5rem",
+            fontStyle: "italic",
+          }}
+        >
+          &ldquo;{result.tagline}&rdquo;
+        </p>
+
+        <div
+          style={{
+            background: "linear-gradient(135deg, #F5E6D3, #FDF2E9)",
+            border: "1px solid #E8D5C0",
+            borderRadius: "0.75rem",
+            padding: "1.5rem",
+            marginBottom: "2rem",
+          }}
+        >
+          <p
+            style={{
+              fontSize: "0.85rem",
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+              color: "#B8860B",
+              fontWeight: 600,
+              marginBottom: "0.25rem",
+            }}
+          >
+            Your Coffee
+          </p>
+          <p
+            style={{
+              fontSize: "1.5rem",
+              fontWeight: 700,
+              color: "#4A3728",
+            }}
+          >
+            {result.coffee}
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        <button className="primary-btn" onClick={handleStart}>
+          Retake Quiz
+        </button>
+      </div>
     </div>
   );
 }
